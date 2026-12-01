@@ -37,6 +37,17 @@ test('blocked periods and buffers remove overlapping availability',()=>{
   assert.equal(slots.includes('11:15'),true);
 });
 
+test('identical availability exceptions cannot be duplicated',()=>{
+  const start=booking.localToUtc('2099-01-07','09:00',booking.settings().timezone);
+  const end=booking.localToUtc('2099-01-07','10:00',booking.settings().timezone);
+  db.prepare('INSERT INTO exceptions VALUES(?,?,?,?,?)').run('unique-exception-1',start,end,'BLOCK','');
+  assert.throws(
+    ()=>db.prepare('INSERT INTO exceptions VALUES(?,?,?,?,?)').run('unique-exception-2',start,end,'BLOCK',''),
+    /UNIQUE constraint failed/
+  );
+  db.prepare('DELETE FROM exceptions WHERE id=?').run('unique-exception-1');
+});
+
 test('unavailable times are rejected and appointment changes reserve the new time',()=>{
   const mondayWeekday=new Date(monday+'T12:00:00Z').getUTCDay();
   const id=booking.createAppointment({firstName:'Ada',lastName:'Client',email:'ada@example.com',phone:'5145550101',service:'Tenue de livres',location:'À distance',date:monday,time:'11:00'}).id;

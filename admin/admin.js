@@ -242,7 +242,7 @@ $('#rule-form').addEventListener('submit',async event=>{
 });
 $('#rule-cancel').addEventListener('click',()=>{$('#rule-form').reset();$('#rule-submit').textContent='Ajouter la plage';$('#rule-cancel').hidden=true});
 $('#exception-form').addEventListener('submit',async event=>{
-  event.preventDefault();try{await api('/exceptions',{method:'POST',body:JSON.stringify(formData(event.currentTarget))});event.currentTarget.reset();status('Exception ajoutée.');loadAvailability();}catch(error){status(error.message,true)}
+  event.preventDefault();try{const result=await api('/exceptions',{method:'POST',body:JSON.stringify(formData(event.currentTarget))});event.currentTarget.reset();status(result.duplicate?'Cette exception est déjà enregistrée.':'Exception ajoutée.');loadAvailability();}catch(error){status(error.message,true)}
 });
 $('#team-form').addEventListener('submit',async event=>{
   event.preventDefault();try{

@@ -160,9 +160,15 @@ async function api(req,res,url) {
     if (!['BLOCK','OPEN'].includes(input.kind)||!validDate(input.startDate)||!validDate(input.endDate)) throw new Error('INPUT_INVALID');
     const start=localToUtc(input.startDate,input.startTime,timezone),end=localToUtc(input.endDate,input.endTime,timezone);
     if (start===null||end===null||end<=start||end-start>366*86400000) throw new Error('INPUT_INVALID');
-    const id=randomUUID();
-    db.prepare('INSERT INTO exceptions VALUES(?,?,?,?,?)').run(id,start,end,input.kind,String(input.note||'').slice(0,300));
-    json(res,201,{id});return;
+    const note=String(input.note||'').trim().slice(0,300);
+    const result=transaction(()=>{
+      const existing=db.prepare('SELECT id FROM exceptions WHERE start_utc=? AND end_utc=? AND kind=? AND note=?').get(start,end,input.kind,note);
+      if(existing)return {id:existing.id,duplicate:true};
+      const id=randomUUID();
+      db.prepare('INSERT INTO exceptions VALUES(?,?,?,?,?)').run(id,start,end,input.kind,note);
+      return {id,duplicate:false};
+    });
+    json(res,result.duplicate?200:201,result);return;
   }
   if (path.startsWith('/api/admin/exceptions/')&&req.method==='DELETE') {
     requireUser(req,'availability:write');db.prepare('DELETE FROM exceptions WHERE id=?').run(path.split('/').at(-1));json(res,200,{ok:true});return;

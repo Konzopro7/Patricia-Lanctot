@@ -104,6 +104,17 @@ AND EXISTS (
 BEGIN SELECT RAISE(ABORT,'SLOT_OCCUPIED'); END;
 `);
 
+// Identical exceptions have the same effect on booking availability. Keep one
+// copy of existing duplicates and prevent the admin UI from creating more.
+db.exec(`
+DELETE FROM exceptions
+WHERE rowid NOT IN (
+  SELECT MIN(rowid) FROM exceptions GROUP BY start_utc,end_utc,kind,note
+);
+CREATE UNIQUE INDEX IF NOT EXISTS exceptions_unique_window
+ON exceptions(start_utc,end_utc,kind,note);
+`);
+
 const outboxColumns=new Set(db.prepare('PRAGMA table_info(notification_outbox)').all().map(row=>row.name));
 for (const [name,definition] of [
   ['attempts','INTEGER NOT NULL DEFAULT 0'],
