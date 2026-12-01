@@ -224,6 +224,9 @@ createServer(async(req,res)=>{
   res.setHeader('permissions-policy','camera=(), microphone=(), geolocation=()');
   try {
     const url=new URL(req.url,`http://${req.headers.host||'localhost'}`);
+    if (url.pathname==='/admin'&&['GET','HEAD'].includes(req.method)) {
+      res.writeHead(308,{'location':`/admin/${url.search}`,'cache-control':'no-store'});res.end();return;
+    }
     if (url.pathname.startsWith('/api/')) await api(req,res,url);
     else if (['GET','HEAD'].includes(req.method)) await staticFile(req,res,url);
     else throw new Error('NOT_FOUND');
